@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Diseño instruccional — Crear / Editar</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-800">
+  <!-- Header simple -->
+  <header class="bg-white border-b">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center gap-3">
+      <h1 class="text-xl font-semibold">Diseño instruccional</h1>
+      <span id="statusChip" class="ml-auto text-xs px-2 py-1 rounded border bg-gray-50">Nuevo</span>
+    </div>
+  </header>
+
+  <!-- Acciones -->
+  <div class="bg-white border-b">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center gap-2">
+      <button id="btnNew" class="px-3 py-2 rounded border text-sm hover:bg-gray-50">Nuevo</button>
+      <button id="btnSave" class="px-3 py-2 rounded border text-sm hover:bg-gray-50">Guardar</button>
+      <button id="btnDelete" class="px-3 py-2 rounded border text-sm hover:bg-gray-50 hidden">Eliminar</button>
+      <div class="ml-auto text-xs text-gray-500">Atajo: Ctrl + S</div>
+    </div>
+  </div>
+
+  <!-- Contenido -->
+  <main class="max-w-4xl mx-auto px-4 py-6 space-y-6">
+    <!-- Contexto -->
+    <section class="bg-white border rounded-lg p-4">
+      <h2 class="text-base font-medium mb-3">Contexto</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Proyecto -->
+        <div class="md:col-span-2">
+          <label class="block text-sm mb-1">Proyecto</label>
+          <div class="flex gap-2">
+            <select id="project_select" class="w-full border rounded px-3 py-2 text-sm">
+              <option value="">Cargando proyectos…</option>
+            </select>
+            <button id="btnReloadProjects" type="button" class="px-3 py-2 rounded border text-sm hover:bg-gray-50">Recargar</button>
+          </div>
+          <p class="mt-1 text-xs text-gray-500">Puedes pasar <code>?project_id=5</code> para preseleccionar.</p>
+        </div>
+
+        <!-- hidden compat -->
+        <input id="project_id" type="hidden" />
+
+        <!-- Curso -->
+        <div class="md:col-span-2">
+          <label class="block text-sm mb-1">Curso / Programa</label>
+          <div class="flex gap-2">
+            <select id="course_select" class="w-full border rounded px-3 py-2 text-sm" disabled>
+              <option value="">Selecciona un proyecto primero…</option>
+            </select>
+            <button id="btnReloadCourses" type="button" class="px-3 py-2 rounded border text-sm hover:bg-gray-50" disabled>Recargar</button>
+          </div>
+          <p class="mt-1 text-xs text-gray-500">Se carga a partir de los Study Plans del proyecto.</p>
+        </div>
+
+        <!-- Módulo -->
+        <div>
+          <label class="block text-sm mb-1">Módulo</label>
+          <div class="flex gap-2">
+            <select id="module_select" class="w-full border rounded px-3 py-2 text-sm" disabled>
+              <option value="">Selecciona un curso primero…</option>
+            </select>
+            <button id="btnReloadModules" type="button" class="px-3 py-2 rounded border text-sm hover:bg-gray-50" disabled>Recargar</button>
+          </div>
+        </div>
+
+        <!-- Unidad -->
+        <div>
+          <label class="block text-sm mb-1">Unidad</label>
+          <div class="flex gap-2">
+            <select id="unit_select" class="w-full border rounded px-3 py-2 text-sm" disabled>
+              <option value="">Selecciona un módulo primero…</option>
+            </select>
+            <button id="btnReloadUnits" type="button" class="px-3 py-2 rounded border text-sm hover:bg-gray-50" disabled>Recargar</button>
+          </div>
+        </div>
+
+        <!-- Ocultos para compatibilidad con payload -->
+        <input id="course_id"   type="hidden" />
+        <input id="course_name" type="hidden" />
+        <input id="module_id"   type="hidden" />
+        <input id="module_name" type="hidden" />
+        <input id="unit_id"     type="hidden" />
+        <input id="unit_name"   type="hidden" />
+      </div>
+    </section>
+
+    <!-- Objetivo / Mensaje -->
+    <section class="bg-white border rounded-lg p-4">
+      <h2 class="text-base font-medium mb-3">Objetivo instruccional & mensaje clave</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm mb-1">Objetivo</label>
+          <textarea id="objetivo_instruccional" class="w-full border rounded px-3 py-2 text-sm h-28"></textarea>
+        </div>
+        <div>
+          <label class="block text-sm mb-1">Mensaje clave</label>
+          <textarea id="mensaje_clave" class="w-full border rounded px-3 py-2 text-sm h-28"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- Narrativa / Estilos / Voz -->
+    <section class="bg-white border rounded-lg p-4">
+      <h2 class="text-base font-medium mb-3">Narrativa, estilos y voz</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div>
+          <p class="text-sm mb-2">Persona narrativa</p>
+          <div class="space-y-2 text-sm">
+            <label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4" data-pn="primera">Primera</label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4" data-pn="segunda">Segunda</label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4" data-pn="tercera">Tercera</label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4" data-pn="omnisciente">Omnisciente</label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4" data-pn="testigo">Testigo</label>
+          </div>
+        </div>
+        <div>
+          <p class="text-sm mb-2">Estilo narrativo</p>
+          <div class="grid grid-cols-2 gap-2 text-sm">
+            <label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4" data-ne="expositiva">Expositiva</label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4" data-ne="descriptiva">Descriptiva</label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4" data-ne="dialogada">Dialogada</label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4" data-ne="testimonial">Testimonial</label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4" data-ne="metaforica">Metafórica</label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4" data-ne="gamificada">Gamificada</label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4" data-ne="storytelling">Storytelling</label>
+          </div>
+        </div>
+        <div>
+          <p class="text-sm mb-2">Pantalla y voz</p>
+          <div class="space-y-2 text-sm">
+            <label class="flex items-center gap-2"><input id="texto_pantalla_inicio" type="checkbox" class="h-4 w-4">Texto en pantalla de inicio</label>
+            <label class="flex items-center gap-2"><input id="voz_en_off" type="checkbox" class="h-4 w-4">Voz en off</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recursos -->
+    <section class="bg-white border rounded-lg p-4">
+      <h2 class="text-base font-medium mb-3">Recursos</h2>
+      <div class="space-y-6">
+        <!-- Visuales -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-medium">Visuales</h3>
+            <button id="btnAddRecursoVisual" class="px-3 py-2 rounded border text-sm hover:bg-gray-50">Agregar</button>
+          </div>
+          <div class="overflow-x-auto border rounded">
+            <table class="w-full text-sm">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="text-left px-3 py-2">Descripción</th>
+                  <th class="text-left px-3 py-2">Notas</th>
+                  <th class="w-20 px-3 py-2"></th>
+                </tr>
+              </thead>
+              <tbody id="tbodyRV" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Multimedia -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-medium">Multimedia</h3>
+            <button id="btnAddRecursoMM" class="px-3 py-2 rounded border text-sm hover:bg-gray-50">Agregar</button>
+          </div>
+          <div class="overflow-x-auto border rounded">
+            <table class="w-full text-sm">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="text-left px-3 py-2">Tipo</th>
+                  <th class="text-left px-3 py-2">Formato / Instrucciones</th>
+                  <th class="text-left px-3 py-2">Duración</th>
+                  <th class="text-left px-3 py-2">Cantidad</th>
+                  <th class="w-20 px-3 py-2"></th>
+                </tr>
+              </thead>
+              <tbody id="tbodyRMM" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interacciones / Actividades -->
+    <section class="bg-white border rounded-lg p-4">
+      <h2 class="text-base font-medium mb-3">Interacciones y actividades</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-medium">Interacciones</h3>
+            <button id="btnAddInteraccion" class="px-3 py-2 rounded border text-sm hover:bg-gray-50">Agregar</button>
+          </div>
+          <ul id="ulInteracciones" class="space-y-2"></ul>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-medium">Actividades de aprendizaje</h3>
+            <button id="btnAddActividad" class="px-3 py-2 rounded border text-sm hover:bg-gray-50">Agregar</button>
+          </div>
+          <div class="overflow-x-auto border rounded">
+            <table class="w-full text-sm">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="text-left px-3 py-2">Tipo</th>
+                  <th class="text-left px-3 py-2">Descripción</th>
+                  <th class="w-20 px-3 py-2"></th>
+                </tr>
+              </thead>
+              <tbody id="tbodyActs" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Evaluación / Accesibilidad / Notas -->
+    <section class="bg-white border rounded-lg p-4">
+      <h2 class="text-base font-medium mb-3">Evaluación, accesibilidad y notas</h2>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div>
+          <label class="block text-sm mb-1">Evaluación (JSON)</label>
+          <textarea id="evaluacion_raw" class="w-full border rounded px-3 py-2 text-sm h-28" placeholder='{"tipos":["seleccion multiple"],"nota_minima":3.0,"intentos":2}'></textarea>
+        </div>
+        <div>
+          <p class="text-sm mb-2">Accesibilidad</p>
+          <div class="grid grid-cols-2 gap-2 text-sm">
+            <label class="flex items-center gap-2"><input class="h-4 w-4 acc" data-acc="subtitulos" type="checkbox">Subtítulos</label>
+            <label class="flex items-center gap-2"><input class="h-4 w-4 acc" data-acc="texto_alt" type="checkbox">Texto alternativo</label>
+            <label class="flex items-center gap-2"><input class="h-4 w-4 acc" data-acc="teclado" type="checkbox">Teclado</label>
+            <label class="flex items-center gap-2"><input class="h-4 w-4 acc" data-acc="transcripciones" type="checkbox">Transcripciones</label>
+            <label class="flex items-center gap-2"><input class="h-4 w-4 acc" data-acc="lenguaje_claro" type="checkbox">Lenguaje claro</label>
+            <label class="flex items-center gap-2"><input class="h-4 w-4 acc" data-acc="alto_contraste" type="checkbox">Alto contraste</label>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm mb-1">Feedback</label>
+          <textarea id="feedback" class="w-full border rounded px-3 py-2 text-sm h-28"></textarea>
+          <label class="block text-sm mb-1 mt-3">Notas del productor</label>
+          <textarea id="notas_productor" class="w-full border rounded px-3 py-2 text-sm h-28"></textarea>
+        </div>
+      </div>
+      <div class="mt-4">
+        <label class="block text-sm mb-1">Observaciones</label>
+        <textarea id="observaciones" class="w-full border rounded px-3 py-2 text-sm h-28"></textarea>
+      </div>
+    </section>
+
+    <!-- Preview (plegable) -->
+    <section class="bg-white border rounded-lg p-4">
+      <details>
+        <summary class="text-sm font-medium cursor-pointer select-none">Payload (preview) — clic para abrir</summary>
+        <pre id="jsonPreview" class="mt-3 bg-gray-900 text-gray-100 text-xs rounded p-3 overflow-auto max-h-80"></pre>
+        <button id="btnCopyJSON" class="mt-2 px-3 py-2 rounded border text-sm hover:bg-gray-50">Copiar JSON</button>
+      </details>
+    </section>
+
+    <!-- Listado (plegable) -->
+    <section class="bg-white border rounded-lg p-4">
+      <details>
+        <summary class="text-sm font-medium cursor-pointer select-none">Diseños del proyecto — clic para abrir</summary>
+        <div class="mt-3">
+          <div class="flex gap-2 items-end">
+            <div>
+              <label class="block text-sm mb-1">Proyecto (ID)</label>
+              <input id="projFilter" type="number" class="w-48 border rounded px-3 py-2 text-sm" placeholder="Ej. 5">
+            </div>
+            <button id="btnFilter" class="px-3 py-2 rounded border text-sm hover:bg-gray-50">Filtrar</button>
+            <button id="btnReload" class="px-3 py-2 rounded border text-sm hover:bg-gray-50">Recargar</button>
+          </div>
+          <ul id="listItems" class="mt-3 divide-y"></ul>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <!-- Templates -->
+  <template id="tplRV">
+    <tr>
+      <td class="px-3 py-2"><input class="w-full border rounded px-3 py-2 text-sm desc" placeholder="Descripción (ej. diagrama PNG)"></td>
+      <td class="px-3 py-2"><input class="w-full border rounded px-3 py-2 text-sm notas" placeholder="Notas / referencia"></td>
+      <td class="px-3 py-2 text-right"><button class="px-2 py-1 rounded border text-xs hover:bg-gray-50 btnDel">Quitar</button></td>
+    </tr>
+  </template>
+
+  <template id="tplRMM">
+    <tr>
+      <td class="px-3 py-2"><input class="w-full border rounded px-3 py-2 text-sm tipo" placeholder="video / imagen / audio / infografía…"></td>
+      <td class="px-3 py-2"><input class="w-full border rounded px-3 py-2 text-sm instr" placeholder="Formato / instrucciones técnicas"></td>
+      <td class="px-3 py-2"><input class="w-full border rounded px-3 py-2 text-sm dur" placeholder="00:02:30"></td>
+      <td class="px-3 py-2"><input class="w-full border rounded px-3 py-2 text-sm qty" type="number" min="0" value="1"></td>
+      <td class="px-3 py-2 text-right"><button class="px-2 py-1 rounded border text-xs hover:bg-gray-50 btnDel">Quitar</button></td>
+    </tr>
+  </template>
+
+  <template id="tplAct">
+    <tr>
+      <td class="px-3 py-2">
+        <select class="w-full border rounded px-3 py-2 text-sm tipo">
+          <option value="diagnostico">Diagnóstico</option>
+          <option value="por_modulo">Por Módulo</option>
+          <option value="por_unidad">Por Unidad</option>
+          <option value="cierre_modulo">Cierre de Módulo</option>
+        </select>
+      </td>
+      <td class="px-3 py-2"><input class="w-full border rounded px-3 py-2 text-sm desc" placeholder="Descripción / instrucciones…"></td>
+      <td class="px-3 py-2 text-right"><button class="px-2 py-1 rounded border text-xs hover:bg-gray-50 btnDel">Quitar</button></td>
+    </tr>
+  </template>
+
+  <template id="tplInter">
+    <li class="flex items-center justify-between border rounded px-2 py-1.5">
+      <span class="text-sm texto"></span>
+      <button class="px-2 py-1 rounded border text-xs hover:bg-gray-50 btnDel">Quitar</button>
+    </li>
+  </template>
+
+  <!-- Script -->
+  <script>
+    // ===== Config =====
+    const API = "https://gestordecursos.pegui.edu.co:8000";
+    const token = localStorage.getItem("token");
+    if (!token) { alert("Sesión no encontrada. Inicia sesión."); window.location.href = "/index.html"; }
+    const headers = { "Content-Type": "application/json" };
+    const qs = new URLSearchParams(location.search);
+    const $  = (id) => document.getElementById(id);
+    let currentFormId = null;
+
+    // Elements
+    const statusChip = $("statusChip"), btnNew = $("btnNew"), btnSave = $("btnSave"), btnDelete = $("btnDelete");
+    const btnCopyJSON = $("btnCopyJSON"), btnReload = $("btnReload"), btnFilter = $("btnFilter");
+    const project_select = $("project_select"), btnReloadProjects = $("btnReloadProjects");
+    const project_id = $("project_id");
+
+    const course_select = $("course_select"), btnReloadCourses = $("btnReloadCourses");
+    const module_select = $("module_select"), btnReloadModules = $("btnReloadModules");
+    const unit_select   = $("unit_select"),   btnReloadUnits   = $("btnReloadUnits");
+
+    const course_id = $("course_id"), course_name = $("course_name");
+    const module_id = $("module_id"), module_name = $("module_name");
+    const unit_id   = $("unit_id"),   unit_name   = $("unit_name");
+
+    const objetivo_instruccional = $("objetivo_instruccional"), mensaje_clave = $("mensaje_clave");
+    const texto_pantalla_inicio = $("texto_pantalla_inicio"), voz_en_off = $("voz_en_off");
+    const evaluacion_raw = $("evaluacion_raw"), feedback = $("feedback"), notas_productor = $("notas_productor"), observaciones = $("observaciones");
+    const jsonPreview = $("jsonPreview"), projFilter = $("projFilter"), listItems = $("listItems");
+
+    const tbodyRV = $("tbodyRV"), tbodyRMM = $("tbodyRMM"), tbodyActs = $("tbodyActs"), ulInteracciones = $("ulInteracciones");
+    const tplRV = $("tplRV"), tplRMM = $("tplRMM"), tplAct = $("tplAct"), tplInter = $("tplInter");
+
+    // ===== Init =====
+    (async function init() {
+      await loadProjectsAndPopulateSelect();
+      addRowRV(); addRowRMM(); addRowAct();
+      updatePreview();
+      if (project_id.value) { projFilter.value = project_id.value; await reloadList(); }
+      window.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); btnSave.click(); }
+      });
+    })();
+
+    // ===== Projects =====
+    async function loadProjectsAndPopulateSelect(preselectId = null) {
+      try {
+        const r = await fetch(`${API}/projects`);
+        if (!r.ok) throw new Error("No se pudieron cargar los proyectos");
+        const projects = await r.json();
+        project_select.innerHTML = `<option value="">— Selecciona un proyecto —</option>`;
+        projects.forEach(p => {
+          const opt = document.createElement("option");
+          const name = (p.name || "(sin nombre)");
+          const short = name.length > 80 ? name.slice(0,77) + "…" : name;
+          opt.value = p.id;
+          opt.textContent = `#${p.id} · ${short}`;
+          project_select.appendChild(opt);
+        });
+        const qsPid = qs.get("project_id");
+        const toSelect = preselectId || qsPid || project_id.value;
+        if (toSelect) {
+          project_select.value = String(toSelect);
+          project_id.value = String(toSelect);
+          await loadCoursesForProject(toSelect);
+        }
+        toggleCoursesControls(!!project_select.value);
+      } catch (e) {
+        console.error(e);
+        project_select.innerHTML = `<option value="">(Error cargando proyectos)</option>`;
+        toggleCoursesControls(false);
+      }
+    }
+
+    function toggleCoursesControls(enabled){
+      course_select.disabled = !enabled; btnReloadCourses.disabled = !enabled;
+      module_select.disabled = true;     btnReloadModules.disabled = true;
+      unit_select.disabled   = true;     btnReloadUnits.disabled   = true;
+
+      if (!enabled) {
+        course_select.innerHTML = `<option value="">Selecciona un proyecto primero…</option>`;
+        module_select.innerHTML = `<option value="">Selecciona un curso primero…</option>`;
+        unit_select.innerHTML   = `<option value="">Selecciona un módulo primero…</option>`;
+        course_id.value = course_name.value = "";
+        module_id.value = module_name.value = "";
+        unit_id.value   = unit_name.value   = "";
+      }
+    }
+
+    project_select.addEventListener("change", async () => {
+      project_id.value = project_select.value || "";
+      toggleCoursesControls(!!project_id.value);
+      if (project_id.value) await loadCoursesForProject(project_id.value);
+      updatePreview();
+    });
+
+    btnReloadProjects.addEventListener("click", () => loadProjectsAndPopulateSelect());
+
+    // ===== Study Plans & Courses (cascada) =====
+    async function fetchCoursesByPlan(studyPlanId) {
+      let r = await fetch(`${API}/courses?study_plan_id=${encodeURIComponent(studyPlanId)}`);
+      if (r.ok) return await r.json();
+      r = await fetch(`${API}/courses/study_plan/${encodeURIComponent(studyPlanId)}`);
+      if (r.ok) return await r.json();
+      return [];
+    }
+
+    async function loadCoursesForProject(projectId) {
+      course_select.disabled = true; btnReloadCourses.disabled = true;
+      course_select.innerHTML = `<option value="">Cargando cursos…</option>`;
+      module_select.innerHTML = `<option value="">Selecciona un curso primero…</option>`;
+      unit_select.innerHTML   = `<option value="">Selecciona un módulo primero…</option>`;
+      course_id.value = course_name.value = "";
+      module_id.value = module_name.value = "";
+      unit_id.value   = unit_name.value   = "";
+
+      try {
+        const rspPlans = await fetch(`${API}/study_plans/project/${encodeURIComponent(projectId)}`);
+        if (!rspPlans.ok) throw new Error("No se pudieron cargar los study plans");
+        const plans = await rspPlans.json();
+
+        let allCourses = [];
+        for (const sp of plans) {
+          const cs = await fetchCoursesByPlan(sp.id);
+          const tagPlan = sp.name || `Plan #${sp.id}`;
+          const normalized = (cs || []).map(c => ({
+            id: c.id,
+            name: c.name || c.titulo || `Curso #${c.id}`,
+            study_plan_id: sp.id,
+            study_plan_name: tagPlan
+          }));
+          allCourses = allCourses.concat(normalized);
+        }
+
+        course_select.innerHTML = "";
+        if (!allCourses.length) {
+          course_select.innerHTML = `<option value="">(Este proyecto no tiene cursos)</option>`;
+          course_select.disabled = true; btnReloadCourses.disabled = false;
+          return;
+        }
+
+        allCourses.sort((a,b)=>a.name.localeCompare(b.name, 'es', {sensitivity:'base'}));
+
+        const byPlan = new Map();
+        allCourses.forEach(c => {
+          if (!byPlan.has(c.study_plan_name)) byPlan.set(c.study_plan_name, []);
+          byPlan.get(c.study_plan_name).push(c);
+        });
+
+        course_select.appendChild(new Option("— Selecciona un curso —", ""));
+        for (const [planName, cursos] of byPlan.entries()) {
+          const grp = document.createElement("optgroup");
+          grp.label = planName;
+          cursos.forEach(c => {
+            const opt = new Option(c.name, c.id);
+            opt.dataset.studyPlanId = c.study_plan_id;
+            grp.appendChild(opt);
+          });
+          course_select.appendChild(grp);
+        }
+
+        course_select.disabled = false; btnReloadCourses.disabled = false;
+        // al cambiar curso, cargamos módulos
+        course_select.onchange = async () => {
+          const sel = course_select.options[course_select.selectedIndex];
+          if (!sel || !sel.value) {
+            course_id.value = course_name.value = "";
+            module_select.disabled = true; module_select.innerHTML = `<option value="">Selecciona un curso primero…</option>`;
+            unit_select.disabled = true;   unit_select.innerHTML   = `<option value="">Selecciona un módulo primero…</option>`;
+          } else {
+            course_id.value   = sel.value;
+            course_name.value = sel.textContent.trim();
+            await loadModulesForCourse(sel.value);
+          }
+          updatePreview();
+        };
+
+      } catch (e) {
+        console.error(e);
+        course_select.innerHTML = `<option value="">(Error cargando cursos)</option>`;
+        course_select.disabled = true; btnReloadCourses.disabled = false;
+      }
+    }
+
+    // ===== Modules (por course) =====
+    async function fetchModulesByCourse(courseId) {
+      let r = await fetch(`${API}/modules?course_id=${encodeURIComponent(courseId)}`);
+      if (r.ok) return await r.json();
+      r = await fetch(`${API}/modules/course/${encodeURIComponent(courseId)}`);
+      if (r.ok) return await r.json();
+      return [];
+    }
+
+    async function loadModulesForCourse(courseId) {
+      module_select.disabled = true; btnReloadModules.disabled = true;
+      module_select.innerHTML = `<option value="">Cargando módulos…</option>`;
+      unit_select.innerHTML   = `<option value="">Selecciona un módulo primero…</option>`;
+      module_id.value = module_name.value = ""; unit_id.value = unit_name.value = "";
+
+      try {
+        const mods = await fetchModulesByCourse(courseId);
+        module_select.innerHTML = "";
+        if (!mods.length) {
+          module_select.innerHTML = `<option value="">(Este curso no tiene módulos)</option>`;
+          module_select.disabled = true; btnReloadModules.disabled = false;
+          unit_select.disabled   = true; btnReloadUnits.disabled   = true;
+          return;
+        }
+        mods.sort((a,b)=> (a.order||a.position||0) - (b.order||b.position||0) || String(a.name||"").localeCompare(String(b.name||""), 'es'));
+
+        module_select.appendChild(new Option("— Selecciona un módulo —", ""));
+        mods.forEach(m => {
+          const name = m.name || m.titulo || `Módulo #${m.id}`;
+          module_select.appendChild(new Option(name, m.id));
+        });
+
+        module_select.disabled = false; btnReloadModules.disabled = false;
+        unit_select.disabled   = true;  btnReloadUnits.disabled   = true;
+
+        module_select.onchange = async () => {
+          const sel = module_select.options[module_select.selectedIndex];
+          if (!sel || !sel.value) {
+            module_id.value = module_name.value = "";
+            unit_select.disabled = true; unit_select.innerHTML = `<option value="">Selecciona un módulo primero…</option>`;
+          } else {
+            module_id.value   = sel.value;
+            module_name.value = sel.textContent.trim();
+            await loadUnitsForModule(sel.value);
+          }
+          updatePreview();
+        };
+        btnReloadModules.onclick = async ()=> {
+          if (course_id.value) await loadModulesForCourse(course_id.value);
+        };
+
+      } catch (e) {
+        console.error(e);
+        module_select.innerHTML = `<option value="">(Error cargando módulos)</option>`;
+        module_select.disabled = true; btnReloadModules.disabled = false;
+      }
+    }
+
+    // ===== Units (por module) =====
+    async function fetchUnitsByModule(moduleId) {
+      let r = await fetch(`${API}/units?module_id=${encodeURIComponent(moduleId)}`);
+      if (r.ok) return await r.json();
+      r = await fetch(`${API}/units/module/${encodeURIComponent(moduleId)}`);
+      if (r.ok) return await r.json();
+      return [];
+    }
+
+    async function loadUnitsForModule(moduleId) {
+      unit_select.disabled = true; btnReloadUnits.disabled = true;
+      unit_select.innerHTML = `<option value="">Cargando unidades…</option>`;
+      unit_id.value = unit_name.value = "";
+
+      try {
+        const units = await fetchUnitsByModule(moduleId);
+        unit_select.innerHTML = "";
+        if (!units.length) {
+          unit_select.innerHTML = `<option value="">(Este módulo no tiene unidades)</option>`;
+          unit_select.disabled = true; btnReloadUnits.disabled = false;
+          return;
+        }
+        units.sort((a,b)=> (a.order||a.position||0) - (b.order||b.position||0) || String(a.name||"").localeCompare(String(b.name||""), 'es'));
+
+        unit_select.appendChild(new Option("— Selecciona una unidad —", ""));
+        units.forEach(u => {
+          const name = u.name || u.titulo || `Unidad #${u.id}`;
+          unit_select.appendChild(new Option(name, u.id));
+        });
+
+        unit_select.disabled = false; btnReloadUnits.disabled = false;
+
+        unit_select.onchange = () => {
+          const sel = unit_select.options[unit_select.selectedIndex];
+          if (!sel || !sel.value) {
+            unit_id.value = unit_name.value = "";
+          } else {
+            unit_id.value   = sel.value;
+            unit_name.value = sel.textContent.trim();
+          }
+          updatePreview();
+        };
+        btnReloadUnits.onclick = async ()=> {
+          if (module_id.value) await loadUnitsForModule(module_id.value);
+        };
+
+      } catch (e) {
+        console.error(e);
+        unit_select.innerHTML = `<option value="">(Error cargando unidades)</option>`;
+        unit_select.disabled = true; btnReloadUnits.disabled = false;
+      }
+    }
+
+    btnReloadCourses.addEventListener("click", async () => {
+      if (!project_id.value) return;
+      await loadCoursesForProject(project_id.value);
+    });
+
+    // ===== filas dinámicas =====
+    function addRowRV(val = {descripcion:"", notas:""}) {
+      const tr = tplRV.content.cloneNode(true);
+      tr.querySelector(".desc").value = val.descripcion || "";
+      tr.querySelector(".notas").value = val.notas || "";
+      tr.querySelector(".btnDel").onclick = (e)=> e.target.closest("tr").remove();
+      tbodyRV.appendChild(tr);
+    }
+    function addRowRMM(val = {tipo:"", instrucciones:"", duracion:"", cantidad:1}) {
+      const tr = tplRMM.content.cloneNode(true);
+      tr.querySelector(".tipo").value = val.tipo || "";
+      tr.querySelector(".instr").value = val.instrucciones || "";
+      tr.querySelector(".dur").value = val.duracion || "";
+      tr.querySelector(".qty").value = val.cantidad ?? 1;
+      tr.querySelector(".btnDel").onclick = (e)=> e.target.closest("tr").remove();
+      tbodyRMM.appendChild(tr);
+    }
+    function addRowAct(val = {tipo:"por_modulo", descripcion:""}) {
+      const tr = tplAct.content.cloneNode(true);
+      tr.querySelector(".tipo").value = val.tipo || "por_modulo";
+      tr.querySelector(".desc").value = val.descripcion || "";
+      tr.querySelector(".btnDel").onclick = (e)=> e.target.closest("tr").remove();
+      tbodyActs.appendChild(tr);
+    }
+    function addChipInter(txt="clic") {
+      const li = tplInter.content.cloneNode(true);
+      li.querySelector(".texto").textContent = txt;
+      li.querySelector(".btnDel").onclick = (e)=> e.target.closest("li").remove();
+      ulInteracciones.appendChild(li);
+    }
+    $("btnAddRecursoVisual").onclick = ()=> addRowRV();
+    $("btnAddRecursoMM").onclick = ()=> addRowRMM();
+    $("btnAddActividad").onclick = ()=> addRowAct();
+    $("btnAddInteraccion").onclick = ()=>{
+      const t = prompt("Interacción (clic, drag&drop, hotspot, timeline, H5P…)"); if(t) addChipInter(t.trim());
+    };
+
+    // ===== payload + preview =====
+    function buildPersonaNarrativa() { const o={}; document.querySelectorAll("[data-pn]").forEach(chk=>o[chk.dataset.pn]=chk.checked); return o; }
+    function buildEstilos() { const o={}; document.querySelectorAll("[data-ne]").forEach(chk=>o[chk.dataset.ne]=chk.checked); return o; }
+    function buildRV() {
+      const arr=[]; tbodyRV.querySelectorAll("tr").forEach(tr=>{
+        const d=tr.querySelector(".desc").value.trim(); const n=tr.querySelector(".notas").value.trim();
+        if(d) arr.push({descripcion:d, notas:n});
+      }); return arr;
+    }
+    function buildRMM() {
+      const arr=[]; tbodyRMM.querySelectorAll("tr").forEach(tr=>{
+        const t=tr.querySelector(".tipo").value.trim(); if(!t) return;
+        arr.push({tipo:t, instrucciones:tr.querySelector(".instr").value.trim(), duracion:tr.querySelector(".dur").value.trim(), cantidad:Number(tr.querySelector(".qty").value||0)});
+      }); return arr;
+    }
+    function buildInteracciones(){ return Array.from(ulInteracciones.querySelectorAll(".texto")).map(x=>x.textContent.trim()); }
+    function buildActs(){
+      const arr=[]; tbodyActs.querySelectorAll("tr").forEach(tr=>{
+        const tipo=tr.querySelector(".tipo").value; const desc=tr.querySelector(".desc").value.trim();
+        if(desc) arr.push({tipo, descripcion:desc});
+      }); return arr;
+    }
+    function parseJSON(s){ if(!s?.trim()) return null; try{ return JSON.parse(s);}catch{return null;} }
+
+    function buildPayload(){
+      const payload = {
+        project_id: Number(project_id.value || 0),
+        course_id:  course_id.value ? Number(course_id.value) : undefined,
+        course_name: (course_name.value || "").trim(),
+        module_id:  module_id.value ? Number(module_id.value) : undefined,
+        module_name: (module_name.value || "").trim() || null,
+        unit_id:    unit_id.value ? Number(unit_id.value) : undefined,
+        unit_name:  (unit_name.value || "").trim() || null,
+
+        objetivo_instruccional: objetivo_instruccional.value.trim() || null,
+        mensaje_clave: mensaje_clave.value.trim() || null,
+        persona_narrativa: buildPersonaNarrativa(),
+        narrador_estilo: buildEstilos(),
+        texto_pantalla_inicio: texto_pantalla_inicio.checked,
+        voz_en_off: voz_en_off.checked,
+        recursos_visuales: buildRV(),
+        recursos_multimedia: { items: buildRMM() },
+        interacciones: buildInteracciones(),
+        actividades_aprendizaje: buildActs(),
+        feedback: feedback.value.trim() || null,
+        evaluacion: parseJSON(evaluacion_raw.value),
+        accesibilidad: (()=>{ const a={}; document.querySelectorAll(".acc").forEach(chk=>a[chk.dataset.acc]=chk.checked); return a; })(),
+        notas_productor: notas_productor.value.trim() || null,
+        observaciones: observaciones.value.trim() || null,
+      };
+      Object.keys(payload).forEach(k => (payload[k] === null || payload[k] === undefined) && delete payload[k]);
+      return payload;
+    }
+
+    function updatePreview(){ jsonPreview.textContent = JSON.stringify(buildPayload(), null, 2); }
+    document.addEventListener("input", (e)=>{ if (e.target.closest("main")) updatePreview(); });
+    document.addEventListener("change", (e)=>{ if (e.target.closest("main")) updatePreview(); });
+
+    // ===== CRUD =====
+    const ENDPOINT = `${API}/instructional_design_forms`;
+
+    btnNew.onclick = () => {
+      currentFormId = null; statusChip.textContent = "Nuevo"; btnDelete.classList.add("hidden");
+      document.querySelectorAll("input,textarea").forEach(el => el.type === "checkbox" ? el.checked = false : el.value = "");
+      // mantener proyecto seleccionado
+      project_id.value = project_select.value || "";
+      toggleCoursesControls(!!project_id.value);
+      if (project_id.value) loadCoursesForProject(project_id.value);
+      // limpiar tablas
+      tbodyRV.innerHTML=""; tbodyRMM.innerHTML=""; tbodyActs.innerHTML=""; ulInteracciones.innerHTML="";
+      addRowRV(); addRowRMM(); addRowAct();
+      updatePreview(); window.scrollTo({top:0, behavior:"smooth"});
+    };
+
+    btnDelete.onclick = async () => {
+      if (!currentFormId) return;
+      if (!confirm("¿Eliminar este diseño instruccional?")) return;
+      const r = await fetch(`${ENDPOINT}/${currentFormId}`, { method:"DELETE" });
+      if (r.ok) { alert("Eliminado."); btnNew.click(); await reloadList(); }
+      else { alert("No se pudo eliminar."); }
+    };
+
+    btnSave.onclick = async () => {
+      const payload = buildPayload();
+      if (!payload.project_id) { alert("Selecciona un proyecto."); return; }
+      if (!payload.course_id && !payload.course_name) { alert("Selecciona un curso."); return; }
+      try {
+        let resp;
+        if (currentFormId) {
+          resp = await fetch(`${ENDPOINT}/${currentFormId}`, { method:"PUT", headers, body: JSON.stringify(payload) });
+        } else {
+          resp = await fetch(ENDPOINT, { method:"POST", headers, body: JSON.stringify(payload) });
+        }
+        if (!resp.ok) throw new Error(await resp.text() || "Error HTTP");
+        const data = await resp.json();
+        currentFormId = data.id;
+        statusChip.textContent = `ID #${data.id}`;
+        btnDelete.classList.remove("hidden");
+        alert("Guardado con éxito.");
+        await reloadList();
+      } catch(e){ alert("No se pudo guardar: " + e.message); }
+    };
+
+    btnCopyJSON.onclick = async ()=>{
+      try { await navigator.clipboard.writeText(jsonPreview.textContent); btnCopyJSON.textContent="Copiado"; setTimeout(()=>btnCopyJSON.textContent="Copiar JSON",1200); }
+      catch { alert("No se pudo copiar"); }
+    };
+
+    // ===== Listado =====
+    btnReload.onclick = reloadList; btnFilter.onclick = reloadList;
+
+    async function reloadList(){
+      listItems.innerHTML = `<li class="py-2 text-sm text-gray-500">Cargando…</li>`;
+      const pid = Number(projFilter.value || project_id.value || 0);
+      if (!pid) { listItems.innerHTML = `<li class="py-2 text-sm text-gray-500">Asigna un project_id.</li>`; return; }
+      try {
+        const r = await fetch(`${ENDPOINT}?project_id=${pid}`);
+        const arr = r.ok ? await r.json() : [];
+        if (!arr.length){ listItems.innerHTML = `<li class="py-2 text-sm text-gray-500">Sin resultados para el proyecto ${pid}.</li>`; return; }
+        listItems.innerHTML = "";
+        arr.forEach(it=>{
+          const li = document.createElement("li");
+          li.className = "py-2 flex items-start justify-between gap-3";
+          li.innerHTML = `
+            <div>
+              <div class="font-medium text-sm">#${it.id} · ${escapeHtml(it.course_name||"")}</div>
+              <div class="text-xs text-gray-500">Mód: ${escapeHtml(it.module_name||"-")} · Unidad: ${escapeHtml(it.unit_name||"-")}</div>
+            </div>
+            <div><button class="px-2 py-1 rounded border text-xs hover:bg-gray-50">Editar</button></div>`;
+          li.querySelector("button").onclick = ()=> loadToForm(it.id);
+          listItems.appendChild(li);
+        });
+      } catch { listItems.innerHTML = `<li class="py-2 text-sm text-red-600">Error cargando listado.</li>`; }
+    }
+
+    async function loadToForm(id){
+      try{
+        const r = await fetch(`${ENDPOINT}/${id}`);
+        if(!r.ok) throw new Error("No encontrado");
+        const it = await r.json();
+        currentFormId = it.id; statusChip.textContent = `ID #${it.id}`; btnDelete.classList.remove("hidden");
+
+        // Proyecto -> Cursos -> Módulos -> Unidades (cargar en cascada y seleccionar)
+        if (it.project_id) {
+          project_select.value = String(it.project_id);
+          project_id.value = String(it.project_id);
+          toggleCoursesControls(true);
+          await loadCoursesForProject(it.project_id);
+        }
+
+        // Curso
+        if (it.course_id) {
+          course_select.value = String(it.course_id);
+          const selC = course_select.options[course_select.selectedIndex];
+          course_id.value = selC ? selC.value : "";
+          course_name.value = selC ? selC.textContent.trim() : (it.course_name || "");
+          if (course_id.value) await loadModulesForCourse(course_id.value);
+        } else if (it.course_name) {
+          const opt = Array.from(course_select.options).find(o => o.textContent.trim() === it.course_name);
+          if (opt) { course_select.value = opt.value; course_id.value = opt.value; course_name.value = opt.textContent.trim(); await loadModulesForCourse(opt.value); }
+          else { course_id.value = ""; course_name.value = it.course_name; }
+        }
+
+        // Módulo
+        if (it.module_id) {
+          module_select.value = String(it.module_id);
+          const selM = module_select.options[module_select.selectedIndex];
+          module_id.value = selM ? selM.value : "";
+          module_name.value = selM ? selM.textContent.trim() : (it.module_name || "");
+          if (module_id.value) await loadUnitsForModule(module_id.value);
+        } else if (it.module_name) {
+          const optM = Array.from(module_select.options).find(o => o.textContent.trim() === it.module_name);
+          if (optM) { module_select.value = optM.value; module_id.value = optM.value; module_name.value = optM.textContent.trim(); await loadUnitsForModule(optM.value); }
+          else { module_id.value = ""; module_name.value = it.module_name; }
+        }
+
+        // Unidad
+        if (it.unit_id) {
+          unit_select.value = String(it.unit_id);
+          const selU = unit_select.options[unit_select.selectedIndex];
+          unit_id.value = selU ? selU.value : "";
+          unit_name.value = selU ? selU.textContent.trim() : (it.unit_name || "");
+        } else if (it.unit_name) {
+          const optU = Array.from(unit_select.options).find(o => o.textContent.trim() === it.unit_name);
+          if (optU) { unit_select.value = optU.value; unit_id.value = optU.value; unit_name.value = optU.textContent.trim(); }
+          else { unit_id.value = ""; unit_name.value = it.unit_name; }
+        }
+
+        // Resto del formulario
+        objetivo_instruccional.value = it.objetivo_instruccional ?? "";
+        mensaje_clave.value = it.mensaje_clave ?? "";
+        texto_pantalla_inicio.checked = !!it.texto_pantalla_inicio;
+        voz_en_off.checked = !!it.voz_en_off;
+
+        document.querySelectorAll("[data-pn]").forEach(chk => chk.checked = !!(it.persona_narrativa?.[chk.dataset.pn]));
+        document.querySelectorAll("[data-ne]").forEach(chk => chk.checked = !!(it.narrador_estilo?.[chk.dataset.ne]));
+
+        tbodyRV.innerHTML=""; (it.recursos_visuales||[]).forEach(row=>addRowRV({descripcion:row.descripcion||"", notas:row.notas||""})); if(!tbodyRV.children.length) addRowRV();
+        tbodyRMM.innerHTML=""; (it.recursos_multimedia?.items||[]).forEach(row=>addRowRMM({tipo:row.tipo||"", instrucciones:row.instrucciones||"", duracion:row.duracion||"", cantidad:row.cantidad??1})); if(!tbodyRMM.children.length) addRowRMM();
+        ulInteracciones.innerHTML=""; (it.interacciones||[]).forEach(txt=>addChipInter(txt));
+        tbodyActs.innerHTML=""; (it.actividades_aprendizaje||[]).forEach(a=>addRowAct(a)); if(!tbodyActs.children.length) addRowAct();
+
+        evaluacion_raw.value = it.evaluacion ? JSON.stringify(it.evaluacion, null, 2) : "";
+        feedback.value = it.feedback ?? "";
+        notas_productor.value = it.notas_productor ?? "";
+        observaciones.value = it.observaciones ?? "";
+
+        document.querySelectorAll(".acc").forEach(chk => chk.checked = !!(it.accesibilidad?.[chk.dataset.acc]));
+        updatePreview(); window.scrollTo({top:0, behavior:"smooth"});
+      } catch(e){ alert("No se pudo cargar: " + e.message); }
+    }
+
+    function escapeHtml(s){return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
+  </script>
+</body>
+</html>
+

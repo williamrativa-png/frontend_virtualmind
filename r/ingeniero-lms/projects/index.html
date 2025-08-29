@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Proyectos Detallados | VirtualMind</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          animation: {
+            'fade-in': 'fadeIn 0.5s ease-in-out',
+            'slide-up': 'slideUp 0.3s ease-out',
+            'pulse-soft': 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          },
+          keyframes: {
+            fadeIn: {
+              '0%': { opacity: '0', transform: 'translateY(10px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' }
+            },
+            slideUp: {
+              '0%': { opacity: '0', transform: 'translateY(20px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' }
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    th, td { white-space: nowrap; }
+    .glass-effect {
+      backdrop-filter: blur(10px);
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .gradient-bg {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .card-hover {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+    .btn-hover {
+      transition: all 0.2s ease-in-out;
+    }
+    .btn-hover:hover {
+      transform: translateY(-1px);
+    }
+    .table-row:hover {
+      background: linear-gradient(90deg, rgba(99, 102, 241, 0.05) 0%, rgba(168, 85, 247, 0.05) 100%);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
+  <!-- Header con gradiente y efecto glass -->
+  <div class="gradient-bg shadow-lg">
+    <div class="max-w-7xl mx-auto px-6 py-8">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="animate-fade-in">
+          <h1 class="text-4xl lg:text-5xl font-bold text-white mb-2">
+            📊 Proyectos Detallados
+          </h1>
+          <p class="text-indigo-100 text-lg">Gestión avanzada de proyectos VirtualMind</p>
+        </div>
+        
+        <!-- Controles mejorados -->
+        <div class="flex flex-col sm:flex-row gap-4 animate-slide-up">
+          <div class="glass-effect rounded-xl p-4 shadow-lg">
+            <label for="filtroEstado" class="block text-sm font-semibold text-gray-700 mb-2">
+              🔍 Filtrar por Estado
+            </label>
+            <select id="filtroEstado" class="w-full sm:w-48 border-0 bg-white/90 backdrop-blur-sm p-3 rounded-lg shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all">
+              <option value="">🌟 Todos los estados</option>
+              <option>📋 Planificado</option>
+              <option>⚡ En desarrollo</option>
+              <option>✅ Aprobado</option>
+              <option>⏸️ Aplazado</option>
+              <option>🎉 Finalizado</option>
+              <option>❌ Cancelado</option>
+            </select>
+          </div>
+ <div class="glass-effect rounded-xl p-4 shadow-lg">
+    <label for="filtroCliente" class="block text-sm font-semibold text-gray-700 mb-2">
+      👤 Filtrar por Cliente
+    </label>
+    <input type="text" id="filtroCliente" placeholder="Buscar cliente..." class="w-full sm:w-48 border-0 bg-white/90 backdrop-blur-sm p-3 rounded-lg shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all">
+  </div>
+
+  <div class="glass-effect rounded-xl p-4 shadow-lg">
+    <label for="filtroNombre" class="block text-sm font-semibold text-gray-700 mb-2">
+      📝 Buscar por Nombre
+    </label>
+    <input type="text" id="filtroNombre" placeholder="Buscar proyecto..." class="w-full sm:w-48 border-0 bg-white/90 backdrop-blur-sm p-3 rounded-lg shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all">
+  </div>
+</div>
+<div class="flex gap-3">
+  <button onclick="cargarProyectos()" class="btn-hover bg-white/20 backdrop-blur-sm hover:bg-white/30 text-white rounded-xl px-6 py-3 font-semibold shadow-lg border border-white/20 flex items-center gap-2">
+    <span class="animate-pulse-soft">🔄</span>
+    Actualizar
+  </button>
+
+  <button onclick="exportarPDF()" class="btn-hover bg-red-500 hover:bg-red-600 text-white rounded-xl px-6 py-3 font-semibold shadow-lg flex items-center gap-2">
+    📄 Exportar PDF
+  </button>
+</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido principal -->
+  <div class="max-w-[98vw] mx-auto p-6">
+    <!-- Tabla con diseño mejorado -->
+    <div id="tablaProyectos" class="glass-effect rounded-2xl shadow-2xl overflow-hidden card-hover animate-fade-in">
+      <div class="py-16 text-center">
+        <div class="inline-flex items-center gap-3 text-gray-500 text-lg">
+          <div class="animate-spin w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full"></div>
+          Cargando proyectos...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function boolToText(val) {
+      if (val === true) return "✅ Sí";
+      if (val === false) return "❌ No";
+      return "➖";
+    }
+    
+    function renderArray(arr) {
+      if (!arr || !arr.length) return "➖";
+      return `<ul class="list-none space-y-1">${arr.map(e => `<li class="flex items-center gap-2"><span class="w-2 h-2 bg-indigo-400 rounded-full"></span>${e}</li>`).join("")}</ul>`;
+    }
+
+    function getEstadoBadge(estado) {
+      const badges = {
+        'Planificado': 'bg-blue-100 text-blue-800 border-blue-200',
+        'En desarrollo': 'bg-yellow-100 text-yellow-800 border-yellow-200',
+        'Aprobado': 'bg-green-100 text-green-800 border-green-200',
+        'Aplazado': 'bg-orange-100 text-orange-800 border-orange-200',
+        'Finalizado': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        'Cancelado': 'bg-red-100 text-red-800 border-red-200'
+      };
+      const badgeClass = badges[estado] || 'bg-gray-100 text-gray-800 border-gray-200';
+      return `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border ${badgeClass}">${estado || '➖'}</span>`;
+    }
+
+    // Cache para clientes
+    const cacheClientes = {};
+
+    async function getNombreCliente(client_id) {
+      if (!client_id) return "";
+      if (cacheClientes[client_id]) return cacheClientes[client_id];
+
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) return client_id;
+
+        const resp = await fetch(`https://gestordecursos.pegui.edu.co:8000/users/${client_id}`, {
+          headers: {
+            "Authorization": "Bearer " + token
+          }
+        });
+        if (!resp.ok) return client_id;
+        const data = await resp.json();
+        const nombre = data.name || data.nombre || client_id;
+        cacheClientes[client_id] = nombre;
+        return nombre;
+      } catch {
+        return client_id;
+      }
+    }
+
+    async function cargarProyectos() {
+      const estado = document.getElementById('filtroEstado').value;
+      let url = "https://gestordecursos.pegui.edu.co:8000/projects/";
+      if (estado) {
+  const estadoLimpio = estado.replace(/[📋⚡✅⏸️🎉❌]\s*/g, '');
+  url += `?estado=${encodeURIComponent(estadoLimpio)}`;
+}
+
+      const tabla = document.getElementById('tablaProyectos');
+      tabla.innerHTML = `
+        <div class="py-16 text-center">
+          <div class="inline-flex items-center gap-3 text-gray-500 text-lg">
+            <div class="animate-spin w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full"></div>
+            Cargando proyectos...
+          </div>
+        </div>
+      `;
+
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error("No se pudieron cargar los proyectos");
+        const proyectos = await resp.json();
+
+        if (!proyectos.length) {
+          tabla.innerHTML = `
+            <div class="py-16 text-center">
+              <div class="text-6xl mb-4">📋</div>
+              <div class="text-gray-500 text-lg">No hay proyectos para mostrar</div>
+              <p class="text-gray-400 mt-2">Intenta cambiar los filtros o agregar nuevos proyectos</p>
+            </div>
+          `;
+          return;
+        }
+
+        // Obtén todos los nombres de cliente en paralelo
+        const nombresClientes = await Promise.all(proyectos.map(p => getNombreCliente(p.client_id)));
+
+        tabla.innerHTML = `
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white">
+                <tr>
+                 <th class="px-4 py-4 font-semibold">Acciones</th>
+                  <th class="px-4 py-4 font-semibold">ID</th>
+                  <th class="px-4 py-4 font-semibold">Proyecto</th>
+                  <th class="px-4 py-4 font-semibold">Cliente</th>
+                  <th class="px-4 py-4 font-semibold">Referencia</th>
+                  <th class="px-4 py-4 font-semibold">Estado</th>
+                  <th class="px-4 py-4 font-semibold">Tipo</th>
+                  <th class="px-4 py-4 font-semibold">Personalizado</th>
+                  <th class="px-4 py-4 font-semibold">Fechas</th>
+                  <th class="px-4 py-4 font-semibold">Descripción</th>
+                  <th class="px-4 py-4 font-semibold">Lenguaje Incluyente</th>
+                  <th class="px-4 py-4 font-semibold">Tipo Lenguaje</th>
+                  <th class="px-4 py-4 font-semibold">Lenguaje Otro</th>
+                  <th class="px-4 py-4 font-semibold">Inclusión Digital</th>
+                  <th class="px-4 py-4 font-semibold">Web</th>
+                  <th class="px-4 py-4 font-semibold">Asistiva</th>
+                  <th class="px-4 py-4 font-semibold">Universal</th>
+                  <th class="px-4 py-4 font-semibold">Educativa</th>
+                  <th class="px-4 py-4 font-semibold">Incl. Digital Otro</th>
+                  <th class="px-4 py-4 font-semibold">Idioma</th>
+                  <th class="px-4 py-4 font-semibold">Fuente Título</th>
+                  <th class="px-4 py-4 font-semibold">Negrita Título</th>
+                  <th class="px-4 py-4 font-semibold">Cursiva Título</th>
+                  <th class="px-4 py-4 font-semibold">Fuente Subtítulo</th>
+                  <th class="px-4 py-4 font-semibold">Negrita Subtítulo</th>
+                  <th class="px-4 py-4 font-semibold">Cursiva Subtítulo</th>
+                  <th class="px-4 py-4 font-semibold">Fuente Párrafo</th>
+                  <th class="px-4 py-4 font-semibold">Negrita Párrafo</th>
+                  <th class="px-4 py-4 font-semibold">Cursiva Párrafo</th>
+                  <th class="px-4 py-4 font-semibold">Horas</th>
+                  <th class="px-4 py-4 font-semibold">Horas Autónoma</th>
+                  <th class="px-4 py-4 font-semibold">Horas Actividades</th>
+                  <th class="px-4 py-4 font-semibold">Diseño Gráfico</th>
+                  <th class="px-4 py-4 font-semibold">Paleta</th>
+                  <th class="px-4 py-4 font-semibold">Cesión Derechos</th>
+                  <th class="px-4 py-4 font-semibold">Derechos Autor</th>
+                  <th class="px-4 py-4 font-semibold">Confidencialidad</th>
+                  <th class="px-4 py-4 font-semibold">Entrega Fuentes</th>
+                  <th class="px-4 py-4 font-semibold">Escrito Autor</th>
+                  <th class="px-4 py-4 font-semibold">Entrega Diseño Instr.</th>
+                  <th class="px-4 py-4 font-semibold">Público Objetivo</th>
+                  <th class="px-4 py-4 font-semibold">Público Objetivo Otro</th>
+                  <th class="px-4 py-4 font-semibold">Observaciones</th>
+                  <th class="px-4 py-4 font-semibold">Última Actualización</th>
+                
+                </tr>
+              </thead>
+              <tbody class="bg-white divide-y divide-gray-100">
+                ${proyectos.map((proj, idx) => `
+                  <tr class="table-row hover:bg-gradient-to-r hover:from-indigo-50 hover:to-purple-50 transition-all duration-200">
+<td class="px-4 py-4">
+                      <div class="flex flex-col gap-2">
+<button class="btn-hover bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white rounded-lg px-2 py-1 font-medium shadow-md text-xs flex items-center gap-1" onclick="verProyecto(${proj.id})">
+      ✏️  Ver en Detalle  </button>
+    <button class="btn-hover bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-600 hover:to-pink-700 text-white rounded-lg px-2 py-1 font-medium shadow-md text-xs flex items-center gap-1" onclick="actualizarProyecto(${proj.id})">
+      🔄 Actualizar
+    </button>
+
+
+  <button  class="btn-hover bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white rounded-lg px-3 py-2 font-medium shadow-md text-xs flex items-center gap-1"   onclick="crearCronograma(${proj.id})">
+            <i class="fas fa-plus mr-1"></i> Crear Cronograma
+        </button>
+
+
+ <button class="btn-hover bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg px-3 py-2 font-medium shadow-md text-xs flex items-center gap-1" onclick="crearPlan(${proj.id})">
+                          📋 Plan de Estudio
+                        </button>
+                        <button class="btn-hover bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white rounded-lg px-3 py-2 font-medium shadow-md text-xs flex items-center gap-1" onclick="subirDocumentos(${proj.id})">
+                          📁 Documentos
+                      </div>
+                    </td>                   
+ <td class="px-4 py-4">
+                      <span class="inline-flex items-center justify-center w-8 h-8 bg-indigo-100 text-indigo-800 rounded-full text-xs font-bold">
+                        ${proj.id}
+                      </span>
+                    </td>
+                    <td class="px-4 py-4">
+                      <div class="font-semibold text-gray-900 max-w-xs">
+                        ${proj.name || '➖'}
+                      </div>
+                    </td>
+                    <td class="px-4 py-4">
+                      <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
+                          ${nombresClientes[idx] ? nombresClientes[idx].charAt(0).toUpperCase() : '?'}
+                        </div>
+                        <span class="text-gray-700 font-medium">${nombresClientes[idx] || '➖'}</span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-4">
+                      <code class="bg-gray-100 px-2 py-1 rounded text-xs">${proj.codigo_referencia || '➖'}</code>
+                    </td>
+                    <td class="px-4 py-4">${getEstadoBadge(proj.estado)}</td>
+                    <td class="px-4 py-4">
+                      <span class="text-gray-700">${proj.tipo_proyecto || '➖'}</span>
+                    </td>
+                    <td class="px-4 py-4">
+                      <span class="text-gray-600 text-xs">${proj.tipo_proyecto_personalizado || '➖'}</span>
+                    </td>
+                    <td class="px-4 py-4">
+                      <div class="space-y-1 text-xs">
+                        ${proj.start_date ? `<div class="flex items-center gap-1"><span class="text-green-600">🟢</span><span><b>Inicio:</b> ${proj.start_date}</span></div>` : ""}
+                        ${proj.end_date ? `<div class="flex items-center gap-1"><span class="text-red-600">🔴</span><span><b>Fin:</b> ${proj.end_date}</span></div>` : ""}
+                        ${!proj.start_date && !proj.end_date ? '➖' : ''}
+                      </div>
+                    </td>
+                    <td class="px-4 py-4">
+                      <div class="max-w-xs text-xs text-gray-600 line-clamp-3">
+                        ${proj.description || '➖'}
+                      </div>
+                    </td>
+                    <td class="px-4 py-4">${boolToText(proj.lenguaje_incluyente)}</td>
+                    <td class="px-4 py-4">${proj.lenguaje_inclusivo_tipo || '➖'}</td>
+                    <td class="px-4 py-4">${proj.lenguaje_inclusivo_otro || '➖'}</td>
+                    <td class="px-4 py-4">${boolToText(proj.inclusion_digital)}</td>
+                    <td class="px-4 py-4">${boolToText(proj.inclusion_digital_web)}</td>
+                    <td class="px-4 py-4">${boolToText(proj.inclusion_digital_asistiva)}</td>
+                    <td class="px-4 py-4">${boolToText(proj.inclusion_digital_universal)}</td>
+                    <td class="px-4 py-4">${boolToText(proj.inclusion_digital_educativa)}</td>
+                    <td class="px-4 py-4">${proj.inclusion_digital_otro || '➖'}</td>
+                    <td class="px-4 py-4">${proj.idioma || '➖'}</td>
+                    <td class="px-4 py-4">${proj.tipografia_titulo_fuente || '➖'}</td>
+                    <td class="px-4 py-4">${boolToText(proj.tipografia_titulo_negrita)}</td>
+                    <td class="px-4 py-4">${boolToText(proj.tipografia_titulo_cursiva)}</td>
+                    <td class="px-4 py-4">${proj.tipografia_subtitulo_fuente || '➖'}</td>
+                    <td class="px-4 py-4">${boolToText(proj.tipografia_subtitulo_negrita)}</td>
+                    <td class="px-4 py-4">${boolToText(proj.tipografia_subtitulo_cursiva)}</td>
+                    <td class="px-4 py-4">${proj.tipografia_parrafo_fuente || '➖'}</td>
+                    <td class="px-4 py-4">${boolToText(proj.tipografia_parrafo_negrita)}</td>
+                    <td class="px-4 py-4">${boolToText(proj.tipografia_parrafo_cursiva)}</td>
+                    <td class="px-4 py-4">
+                      <span class="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs">
+                        ⏰ ${proj.horas_curso || '0'}h
+                      </span>
+                    </td>
+                    <td class="px-4 py-4">
+                      <span class="text-gray-600 text-xs">${proj.horas_aprendizaje_autonomo_virtual || '➖'}</span>
+                    </td>
+                    <td class="px-4 py-4">
+                      <span class="text-gray-600 text-xs">${proj.horas_actividades_aprendizaje || '➖'}</span>
+                    </td>
+                    <td class="px-4 py-4">${proj.diseno_grafico_tipo || '➖'}</td>
+                    <td class="px-4 py-4">${proj.diseno_grafico_paleta || '➖'}</td>
+                    <td class="px-4 py-4">${boolToText(proj.cesion_derechos)}</td>
+                    <td class="px-4 py-4">${boolToText(proj.derechos_patrimoniales_autor)}</td>
+                    <td class="px-4 py-4">${boolToText(proj.acuerdo_confidencialidad)}</td>
+                    <td class="px-4 py-4">${boolToText(proj.entrega_fuentes)}</td>
+                    <td class="px-4 py-4">${boolToText(proj.entrega_escrito_autor)}</td>
+                    <td class="px-4 py-4">${boolToText(proj.entrega_diseno_instruccional)}</td>
+                    <td class="px-4 py-4">${renderArray(proj.publico_objetivo)}</td>
+                    <td class="px-4 py-4">${proj.publico_objetivo_otro || '➖'}</td>
+                    <td class="px-4 py-4">
+                      <div class="max-w-xs text-xs text-gray-600">${proj.observaciones || '➖'}</div>
+                    </td>
+                    <td class="px-4 py-4">
+                      <span class="text-xs text-gray-500">
+                        ${proj.ultima_actualizacion ? proj.ultima_actualizacion.split("T")[0] : '➖'}
+                      </span>
+                    </td>
+                    
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } catch (e) {
+        tabla.innerHTML = `
+          <div class="py-16 text-center">
+            <div class="text-6xl mb-4">⚠️</div>
+            <div class="text-red-500 text-lg font-semibold mb-2">Error al cargar proyectos</div>
+            <p class="text-gray-500">${e.message}</p>
+            <button onclick="cargarProyectos()" class="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-6 py-2 font-semibold transition-colors">
+              🔄 Intentar de nuevo
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    document.getElementById('filtroEstado').addEventListener('change', function() {
+  cargarProyectos();
+  setTimeout(filtrarTabla, 100); // Aplicar filtros adicionales después de cargar
+});
+    cargarProyectos();
+
+    function crearPlan(projectId) {
+      window.location.href = `https://gestordecursos.pegui.edu.co/r/superadmin/studyplan/?project_id=${projectId}`;
+    }
+
+    async function exportarPDF() {
+      const { jsPDF } = window.jspdf;
+
+      const doc = new jsPDF({
+        orientation: 'landscape',
+        unit: 'pt',
+        format: 'a2',
+      });
+
+      const tabla = document.getElementById('tablaProyectos');
+
+      const headers = [];
+      const rows = [];
+
+      // Obtener encabezados
+      const ths = tabla.querySelectorAll('thead th');
+      ths.forEach(th => {
+        headers.push(th.innerText.trim());
+      });
+
+      // Obtener filas
+      const trs = tabla.querySelectorAll('tbody tr');
+      trs.forEach(tr => {
+        const row = [];
+        tr.querySelectorAll('td').forEach(td => {
+          row.push(td.innerText.trim());
+        });
+        rows.push(row);
+      });
+
+      doc.text("Listado completo de proyectos", 40, 40);
+      doc.autoTable({
+        head: [headers],
+        body: rows,
+        startY: 60,
+        styles: {
+          fontSize: 8,
+          cellPadding: 4,
+          overflow: 'linebreak',
+        },
+        theme: 'grid',
+        headStyles: { fillColor: [55, 65, 81] },
+        didDrawPage: function (data) {
+          doc.setFontSize(10);
+          doc.text(`Página ${doc.internal.getNumberOfPages()}`, 500, doc.internal.pageSize.height - 10);
+        }
+      });
+
+      doc.save(`proyectos_completo_${new Date().toISOString().slice(0, 10)}.pdf`);
+    }
+
+    function subirDocumentos(projectId) {
+      window.location.href = `https://gestordecursos.pegui.edu.co/r/superadmin/documentos?project_id=${projectId}`;
+    }
+function actualizarProyecto(projectId) {
+  window.location.href = `https://gestordecursos.pegui.edu.co/r/superadmin/projects/edit.html?id=${projectId}`;
+}
+
+function verProyecto(projectId) {
+window.location.href = `https://gestordecursos.pegui.edu.co/r/superadmin/projects/read.html?id=${projectId}`;
+}
+
+// Filtros adicionales - versión corregida
+function filtrarTabla() {
+  // Esperar a que la tabla esté cargada
+  const tabla = document.querySelector('#tablaProyectos table');
+  if (!tabla) {
+    setTimeout(filtrarTabla, 200);
+    return;
+  }
+  
+  const filas = tabla.querySelectorAll('tbody tr');
+  const filtroCliente = document.getElementById('filtroCliente').value.toLowerCase();
+  const filtroNombre = document.getElementById('filtroNombre').value.toLowerCase();
+  
+  let filasVisibles = 0;
+  
+  filas.forEach(fila => {
+    // Con la nueva estructura: 0: Acciones, 1: ID, 2: Proyecto, 3: Cliente
+    const textoNombre = fila.cells[2] ? fila.cells[2].textContent.toLowerCase() : '';
+    const textoCliente = fila.cells[3] ? fila.cells[3].textContent.toLowerCase() : '';
+    
+    const coincideCliente = !filtroCliente || textoCliente.includes(filtroCliente);
+    const coincideNombre = !filtroNombre || textoNombre.includes(filtroNombre);
+    
+    if (coincideCliente && coincideNombre) {
+      fila.style.display = '';
+      filasVisibles++;
+    } else {
+      fila.style.display = 'none';
+    }
+  });
+  
+  // Mostrar mensaje si no hay resultados
+  if (filasVisibles === 0 && filas.length > 0) {
+    const tbody = tabla.querySelector('tbody');
+    if (!tbody.querySelector('.no-results')) {
+      const mensajeRow = document.createElement('tr');
+      mensajeRow.className = 'no-results';
+      mensajeRow.innerHTML = `
+        <td colspan="100%" class="text-center py-8">
+          <div class="text-gray-500">🔍 No se encontraron proyectos con esos filtros</div>
+        </td>
+      `;
+      tbody.appendChild(mensajeRow);
+    }
+  } else {
+    // Remover mensaje de no resultados si existe
+    const mensajeExistente = tabla.querySelector('.no-results');
+    if (mensajeExistente) {
+      mensajeExistente.remove();
+    }
+  }
+}
+
+// Event listeners para los filtros
+document.getElementById('filtroCliente').addEventListener('input', filtrarTabla);
+document.getElementById('filtroNombre').addEventListener('input', filtrarTabla);
+
+// Modificar el listener del filtro de estado para que aplique también los otros filtros
+document.getElementById('filtroEstado').addEventListener('change', function() {
+  cargarProyectos().then(() => {
+    // Aplicar filtros adicionales después de cargar
+    setTimeout(filtrarTabla, 300);
+  });
+});
+
+
+function crearCronograma(projectId) {
+    if (projectId) {
+        window.location.href = `https://gestordecursos.pegui.edu.co/r/superadmin/cronograma/form-cronograma.html?project_id=${projectId}`;
+    } else {
+        console.error('Error: No se puede crear un cronograma sin un ID de proyecto válido.');
+        alert('Error: No se puede crear el cronograma. Falta el ID del proyecto.');
+    }
+}
+
+  </script>
+
+</body>
+</html>

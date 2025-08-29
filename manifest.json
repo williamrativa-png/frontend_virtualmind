@@ -1,0 +1,22 @@
+{
+  "name": "VirtualMind",
+  "short_name": "VMind",
+  "description": "Una aplicación educativa para el aprendizaje virtual",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4CAF50",
+  "icons": [
+    {
+      "src": "https://gestordecursos.pegui.edu.co:8000/static/uploads/e0014a4d-9f79-4f68-89c0-1ff429a9168d.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://gestordecursos.pegui.edu.co:8000/static/uploads/e0014a4d-9f79-4f68-89c0-1ff429a9168d.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
+

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-gray-100">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRM - Sistema de Gestión de Clientes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+</head>
+<body class="h-full">
+  <div id="app" class="min-h-screen bg-gray-100">
+    
+    <!-- Navbar -->
+    <nav class="bg-white shadow-md sticky top-0 z-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16 items-center">
+          <h1 class="text-2xl font-bold text-indigo-600">CRM</h1>
+          <div class="space-x-6 flex">
+            <button @click="activeTab = 'clientes'" 
+              :class="activeTab === 'clientes' ? 'text-indigo-600 font-semibold border-b-2 border-indigo-600' : 'text-gray-500 hover:text-gray-700'" 
+              class="px-2 py-1 text-sm">
+              Clientes
+            </button>
+            <button @click="nuevoCliente" 
+              :class="activeTab === 'nuevo' ? 'text-indigo-600 font-semibold border-b-2 border-indigo-600' : 'text-gray-500 hover:text-gray-700'" 
+              class="px-2 py-1 text-sm">
+              Nuevo Cliente
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Contenido -->
+    <main class="py-8">
+      <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+
+        <!-- Notificación -->
+        <transition name="fade">
+          <div v-if="notification" class="mb-4 p-3 rounded-md shadow bg-green-100 text-green-700 text-sm">
+            {{ notification }}
+          </div>
+        </transition>
+
+        <!-- Vista Clientes -->
+        <div v-if="activeTab === 'clientes'" class="px-4 sm:px-0">
+          <div class="flex justify-between items-center mb-6">
+            <h2 class="text-xl font-semibold text-gray-800">Lista de Clientes</h2>
+            <button @click="loadClientes" :disabled="loading"
+              class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium transition disabled:opacity-50">
+              {{ loading ? "Cargando..." : "Actualizar" }}
+            </button>
+          </div>
+
+          <!-- Buscador -->
+          <input v-model="searchTerm" type="text" placeholder="🔍 Buscar clientes..." 
+            class="mb-6 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md">
+
+          <!-- Tabla -->
+          <div class="overflow-x-auto bg-white shadow rounded-lg">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nombre</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Teléfono</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Empresa</th>
+                  <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Acciones</th>
+                </tr>
+              </thead>
+              <tbody class="bg-white divide-y divide-gray-200">
+                <tr v-for="cliente in paginatedClientes" :key="cliente.id" class="hover:bg-gray-50 transition">
+                  <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ cliente.nombre }} {{ cliente.apellido }}</td>
+                  <td class="px-6 py-4 text-sm text-gray-500">{{ cliente.email }}</td>
+                  <td class="px-6 py-4 text-sm text-gray-500">{{ cliente.telefono }}</td>
+                  <td class="px-6 py-4 text-sm">
+                    <span class="px-2 py-1 text-xs rounded-full bg-indigo-100 text-indigo-700">{{ cliente.empresa }}</span>
+                  </td>
+                  <td class="px-6 py-4 text-sm text-right space-x-3">
+                    <button @click="editarCliente(cliente)" class="text-indigo-600 hover:text-indigo-900">Editar</button>
+                    <button @click="confirmarEliminar(cliente.id)" class="text-red-600 hover:text-red-900">Eliminar</button>
+                  </td>
+                </tr>
+                <tr v-if="filteredClientes.length === 0">
+                  <td colspan="5" class="px-6 py-4 text-center text-sm text-gray-500">No hay clientes registrados</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Paginación -->
+          <div v-if="filteredClientes.length > pageSize" class="flex justify-end mt-4 space-x-2">
+            <button @click="prevPage" :disabled="page === 1" class="px-3 py-1 border rounded disabled:opacity-50">Anterior</button>
+            <button @click="nextPage" :disabled="page >= totalPages" class="px-3 py-1 border rounded disabled:opacity-50">Siguiente</button>
+          </div>
+        </div>
+
+        <!-- Formulario Nuevo -->
+        <div v-if="activeTab === 'nuevo'" class="px-4 sm:px-0">
+          <div class="max-w-2xl mx-auto bg-white shadow rounded-lg p-6">
+            <h2 class="text-xl font-semibold text-gray-800 mb-6">{{ editingCliente ? 'Editar Cliente' : 'Nuevo Cliente' }}</h2>
+            
+            <form @submit.prevent="guardarCliente" class="space-y-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700">Nombre</label>
+                <input v-model="clienteForm.nombre" required class="w-full border rounded px-3 py-2">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700">Apellido</label>
+                <input v-model="clienteForm.apellido" required class="w-full border rounded px-3 py-2">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700">Email</label>
+                <input v-model="clienteForm.email" type="email" required class="w-full border rounded px-3 py-2">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700">Teléfono</label>
+                <input v-model="clienteForm.telefono" class="w-full border rounded px-3 py-2">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700">Empresa</label>
+                <input v-model="clienteForm.empresa" class="w-full border rounded px-3 py-2">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700">Notas</label>
+                <textarea v-model="clienteForm.notas" rows="3" class="w-full border rounded px-3 py-2"></textarea>
+              </div>
+              <div class="flex justify-end space-x-2">
+                <button type="button" @click="cancelarEdicion" class="px-4 py-2 border rounded-md">Cancelar</button>
+                <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">{{ editingCliente ? 'Actualizar' : 'Guardar' }}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script>
+    const { createApp, ref, computed } = Vue;
+    createApp({
+      setup() {
+        const activeTab = ref('clientes');
+        const clientes = ref([]);
+        const searchTerm = ref('');
+        const editingCliente = ref(null);
+        const loading = ref(false);
+        const notification = ref('');
+        
+        const clienteForm = ref({ id: null, nombre:'', apellido:'', email:'', telefono:'', empresa:'', notas:'' });
+        
+        const page = ref(1);
+        const pageSize = 5;
+        
+        // Clientes filtrados
+        const filteredClientes = computed(() => {
+          const term = searchTerm.value.toLowerCase();
+          return clientes.value.filter(c => 
+            c.nombre.toLowerCase().includes(term) ||
+            c.apellido.toLowerCase().includes(term) ||
+            c.email.toLowerCase().includes(term) ||
+            c.empresa.toLowerCase().includes(term)
+          );
+        });
+
+        // Paginados
+        const totalPages = computed(() => Math.ceil(filteredClientes.value.length / pageSize));
+        const paginatedClientes = computed(() => {
+          const start = (page.value - 1) * pageSize;
+          return filteredClientes.value.slice(start, start + pageSize);
+        });
+        const nextPage = () => { if (page.value < totalPages.value) page.value++; };
+        const prevPage = () => { if (page.value > 1) page.value--; };
+
+        // Cargar clientes
+        const loadClientes = async () => {
+          loading.value = true;
+          // Simulación de API
+          setTimeout(() => {
+            clientes.value = [
+              { id: 1, nombre: 'Juan', apellido: 'Pérez', email: 'juan@example.com', telefono: '555-1234', empresa: 'Empresa A', notas: 'Cliente regular' },
+              { id: 2, nombre: 'María', apellido: 'Gómez', email: 'maria@example.com', telefono: '555-5678', empresa: 'Empresa B', notas: 'Potencial cliente' },
+              { id: 3, nombre: 'Carlos', apellido: 'Rodríguez', email: 'carlos@example.com', telefono: '555-9012', empresa: 'Empresa C', notas: 'Contactar pronto' }
+            ];
+            loading.value = false;
+          }, 800);
+        };
+
+        // Guardar cliente
+        const guardarCliente = () => {
+          if (editingCliente.value) {
+            const index = clientes.value.findIndex(c => c.id === clienteForm.value.id);
+            if (index !== -1) clientes.value[index] = { ...clienteForm.value };
+            notification.value = "Cliente actualizado con éxito ✅";
+          } else {
+            const newId = Math.max(0, ...clientes.value.map(c => c.id)) + 1;
+            clientes.value.push({ ...clienteForm.value, id: newId });
+            notification.value = "Cliente agregado con éxito 🎉";
+          }
+          cancelarEdicion();
+          setTimeout(() => notification.value = '', 2500);
+        };
+
+        // Editar cliente
+        const editarCliente = (cliente) => {
+          clienteForm.value = { ...cliente };
+          editingCliente.value = cliente.id;
+          activeTab.value = 'nuevo';
+        };
+
+        // Eliminar cliente
+        const confirmarEliminar = (id) => {
+          if (window.confirm("¿Desea eliminar este cliente?")) {
+            clientes.value = clientes.value.filter(c => c.id !== id);
+            notification.value = "Cliente eliminado 🗑️";
+            setTimeout(() => notification.value = '', 2500);
+          }
+        };
+
+        // Nuevo cliente
+        const nuevoCliente = () => {
+          clienteForm.value = { id:null, nombre:'', apellido:'', email:'', telefono:'', empresa:'', notas:'' };
+          editingCliente.value = null;
+          activeTab.value = 'nuevo';
+        };
+
+        const cancelarEdicion = () => {
+          clienteForm.value = { id:null, nombre:'', apellido:'', email:'', telefono:'', empresa:'', notas:'' };
+          editingCliente.value = null;
+          activeTab.value = 'clientes';
+        };
+
+        loadClientes();
+        return { activeTab, clientes, searchTerm, clienteForm, editingCliente, notification, filteredClientes, paginatedClientes, page, totalPages, nextPage, prevPage, pageSize, loadClientes, guardarCliente, editarCliente, confirmarEliminar, nuevoCliente, cancelarEdicion, loading };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Auditoría del Sistema</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-6">
+  <h1 class="text-2xl font-bold mb-4">📋 Auditoría del Sistema</h1>
+  <table class="min-w-full border-collapse bg-white shadow rounded">
+    <thead>
+      <tr class="bg-gray-200 text-left">
+        <th class="p-2 border">ID</th>
+        <th class="p-2 border">Usuario</th>
+        <th class="p-2 border">Evento</th>
+        <th class="p-2 border">Descripción</th>
+        <th class="p-2 border">Fecha</th>
+      </tr>
+    </thead>
+    <tbody id="logTable"></tbody>
+  </table>
+
+  <script>
+    fetch('https://gestordecursos.pegui.edu.co:8000/logs/')
+      .then(res => {
+        if (!res.ok) throw new Error("No se pudo cargar logs: " + res.statusText);
+        return res.json();
+      })
+      .then(data => {
+        const table = document.getElementById("logTable");
+        data.forEach(log => {
+          const row = `<tr>
+            <td class="p-2 border">${log.id}</td>
+            <td class="p-2 border">${log.usuario_id}</td>
+            <td class="p-2 border">${log.tipo_evento}</td>
+            <td class="p-2 border">${log.descripcion}</td>
+            <td class="p-2 border">${new Date(log.fecha).toLocaleString()}</td>
+          </tr>`;
+          table.innerHTML += row;
+        });
+      })
+      .catch(err => {
+        console.error("❌ Error cargando los logs:", err);
+        const table = document.getElementById("logTable");
+        table.innerHTML = `<tr><td colspan="5" class="p-4 text-red-600 text-center">Error al cargar los logs</td></tr>`;
+      });
+  </script>
+</body>
+</html>
+

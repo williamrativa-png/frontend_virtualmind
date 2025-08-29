@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Restablecer Contraseña - Virtualmind</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="flex items-center justify-center min-h-screen bg-gray-100">
+
+  <div class="bg-white shadow-lg p-8 rounded-lg w-full max-w-md">
+    <h2 class="text-2xl font-bold mb-4 text-center">Restablecer Contraseña</h2>
+
+    <div id="form-section" class="space-y-4 hidden">
+      <input id="newPassword" type="password" placeholder="Nueva contraseña" class="w-full border p-2 rounded">
+      <input id="confirmPassword" type="password" placeholder="Confirmar contraseña" class="w-full border p-2 rounded">
+      <button id="resetBtn" class="w-full bg-blue-500 text-white py-2 rounded hover:bg-blue-600">Restablecer</button>
+    </div>
+
+    <p id="message" class="text-center mt-4"></p>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const token = urlParams.get('token');
+    const formSection = document.getElementById('form-section');
+    const message = document.getElementById('message');
+
+    if (token) {
+      formSection.classList.remove('hidden');
+    } else {
+      message.textContent = "Enlace inválido o incompleto.";
+      message.classList.add('text-red-500');
+    }
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      const newPassword = document.getElementById('newPassword').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+
+      if (newPassword !== confirmPassword) {
+        message.textContent = "Las contraseñas no coinciden.";
+        message.classList.remove('text-green-500');
+        message.classList.add('text-red-500');
+        return;
+      }
+
+      fetch('https://gestordecursos.pegui.edu.co:8000/auth/reset-password-confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, new_password: newPassword })
+      })
+      .then(response => {
+        if (response.ok) {
+          message.textContent = "Contraseña restablecida correctamente. Redirigiendo al login...";
+          message.classList.remove('text-red-500');
+          message.classList.add('text-green-500');
+          formSection.classList.add('hidden');
+
+          setTimeout(() => {
+            window.location.href = "../index.html";  // Ajusta si tu index.html está en otra carpeta
+          }, 2000);
+
+        } else {
+          message.textContent = "Error al restablecer la contraseña.";
+          message.classList.remove('text-green-500');
+          message.classList.add('text-red-500');
+        }
+      })
+      .catch(() => {
+        message.textContent = "Error al conectar con el servidor.";
+        message.classList.remove('text-green-500');
+        message.classList.add('text-red-500');
+      });
+    });
+  </script>
+</body>
+</html>
+

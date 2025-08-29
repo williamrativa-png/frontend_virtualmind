@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subir Documentos al Proyecto</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body class="bg-gray-100">
+
+<div class="container mx-auto p-6">
+    <h1 class="text-3xl font-bold mb-6 text-center text-blue-600">Subir Documentos al Proyecto</h1>
+
+    <!-- Debug Panel -->
+    <div id="debug-panel" class="bg-yellow-100 p-4 rounded-lg mb-6 hidden">
+        <h3 class="font-bold text-yellow-800 mb-2">Panel de Debug</h3>
+        <div id="debug-content" class="text-sm text-yellow-700"></div>
+    </div>
+
+    <!-- Formulario de carga de documentos -->
+    <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+        <form id="document-form" enctype="multipart/form-data" class="space-y-4">
+            <!-- El project_id se toma de la URL -->
+            <input type="hidden" id="project_id" name="project_id" value="">
+
+            <!-- Campo dinámico para la carga de archivo -->
+            <div id="dynamic-field" class="space-y-4">
+                <!-- Aquí se añadirá el campo de carga del archivo dinámicamente -->
+            </div>
+
+            <!-- Botón de Submit -->
+            <div class="flex justify-end">
+                <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600 disabled:bg-gray-400" id="submit-button" disabled>Subir Documento</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Listado de documentos existentes -->
+    <div id="documents-list" class="bg-white p-6 rounded-lg shadow-md">
+        <h2 class="text-2xl font-semibold mb-4">Documentos Asociados</h2>
+        
+        <!-- Loading indicator -->
+        <div id="loading-indicator" class="text-center py-4">
+            <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            <p class="mt-2 text-gray-600">Cargando documentos...</p>
+        </div>
+
+        <!-- Error message -->
+        <div id="error-message" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4 hidden">
+            <strong class="font-bold">Error:</strong>
+            <span id="error-text"></span>
+        </div>
+
+        <!-- Documents list -->
+        <ul id="documents-ul" class="space-y-2">
+            <!-- Lista de documentos se llenará con JavaScript -->
+        </ul>
+    </div>
+
+    <!-- Botón para mostrar/ocultar debug -->
+    <div class="fixed bottom-4 right-4">
+        <button id="toggle-debug" class="bg-gray-600 text-white px-4 py-2 rounded-full hover:bg-gray-700">
+            Debug
+        </button>
+    </div>
+</div>
+
+<script>
+    // Variable global para debugging
+    let debugMode = false;
+
+    // Función para logging con debug
+    function debugLog(message, data = null) {
+        console.log(message, data);
+        if (debugMode) {
+            const debugContent = document.getElementById('debug-content');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${message}`;
+            if (data) {
+                debugContent.innerHTML += `<div>${logEntry}<br><pre class="text-xs bg-gray-200 p-2 mt-1 rounded">${JSON.stringify(data, null, 2)}</pre></div>`;
+            } else {
+                debugContent.innerHTML += `<div>${logEntry}</div>`;
+            }
+            debugContent.scrollTop = debugContent.scrollHeight;
+        }
+    }
+
+    // Toggle debug panel
+    document.getElementById('toggle-debug').addEventListener('click', () => {
+        debugMode = !debugMode;
+        const debugPanel = document.getElementById('debug-panel');
+        if (debugMode) {
+            debugPanel.classList.remove('hidden');
+            document.getElementById('debug-content').innerHTML = '';
+            debugLog('Debug mode activado');
+        } else {
+            debugPanel.classList.add('hidden');
+        }
+    });
+
+    // Obtener el project_id de la URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const projectId = urlParams.get('project_id');
+
+    debugLog('Project ID obtenido de la URL:', projectId);
+
+    if (!projectId) {
+        alert('El project_id no está presente en la URL. Redirigiendo...');
+        window.location.href = '/projects';
+    } else {
+        // Asignar project_id al formulario oculto
+        document.getElementById('project_id').value = projectId;
+        // Consultar los detalles del proyecto
+        fetchProjectConfig(projectId);
+    }
+
+    // Obtener documentos existentes del proyecto cuando se carga la página
+    document.addEventListener("DOMContentLoaded", () => {
+        debugLog('DOM cargado, obteniendo documentos...');
+        getDocuments(projectId);
+    });
+
+    // Función para mostrar errores
+    function showError(message) {
+        const errorDiv = document.getElementById('error-message');
+        const errorText = document.getElementById('error-text');
+        errorText.textContent = message;
+        errorDiv.classList.remove('hidden');
+        debugLog('Error mostrado:', message);
+    }
+
+    // Función para ocultar errores
+    function hideError() {
+        const errorDiv = document.getElementById('error-message');
+        errorDiv.classList.add('hidden');
+    }
+
+    // Función para mostrar/ocultar loading
+    function showLoading() {
+        document.getElementById('loading-indicator').style.display = 'block';
+        document.getElementById('documents-ul').style.display = 'none';
+    }
+
+    function hideLoading() {
+        document.getElementById('loading-indicator').style.display = 'none';
+        document.getElementById('documents-ul').style.display = 'block';
+    }
+
+    // Consultar la configuración del proyecto
+    function fetchProjectConfig(projectId) {
+        debugLog('Obteniendo configuración del proyecto:', projectId);
+        
+        axios.get(`https://gestordecursos.pegui.edu.co:8000/projects/${projectId}`)
+            .then(response => {
+                debugLog('Respuesta de configuración del proyecto:', response.data);
+                
+                const projectData = response.data;
+                const dynamicFieldDiv = document.getElementById('dynamic-field');
+                const submitButton = document.getElementById('submit-button');
+
+                // Limpiar los campos dinámicos existentes
+                dynamicFieldDiv.innerHTML = '';
+
+                // Mostrar el primer campo de acuerdo con los documentos habilitados
+                let firstField = false;
+
+                // Crear un campo de carga por cada documento habilitado
+                if (projectData.cesion_derechos) {
+                    addFileField(dynamicFieldDiv, 'cesion_derechos', 'Cesión de derechos');
+                    firstField = true;
+                }
+                if (projectData.derechos_patrimoniales_autor) {
+                    addFileField(dynamicFieldDiv, 'derechos_patrimoniales_autor', 'Derechos patrimoniales de autor');
+                    firstField = true;
+                }
+                if (projectData.acuerdo_confidencialidad) {
+                    addFileField(dynamicFieldDiv, 'acuerdo_confidencialidad', 'Acuerdo de confidencialidad');
+                    firstField = true;
+                }
+                if (projectData.entrega_fuentes) {
+                    addFileField(dynamicFieldDiv, 'entrega_fuentes', 'Entrega de fuentes');
+                    firstField = true;
+                }
+
+                // Habilitar el botón si hay campos disponibles
+                if (firstField) {
+                    submitButton.disabled = false;
+                    debugLog('Campos de documentos creados, botón habilitado');
+                } else {
+                    submitButton.disabled = true;
+                    alert('No hay documentos para cargar en este proyecto.');
+                    debugLog('No hay documentos habilitados para este proyecto');
+                }
+            })
+            .catch(error => {
+                debugLog('Error al obtener la configuración del proyecto:', error);
+                console.error('Error al obtener la configuración del proyecto:', error);
+                showError('Error al cargar la configuración del proyecto: ' + (error.response?.data?.detail || error.message));
+            });
+    }
+
+    // Función para agregar un campo de archivo al formulario
+    function addFileField(container, fieldId, label) {
+        debugLog('Agregando campo de archivo:', { fieldId, label });
+        
+        const fieldHTML = `
+            <div class="mb-4 border p-4 rounded-md bg-gray-50">
+                <label for="${fieldId}" class="block text-sm font-medium text-gray-700 mb-2">${label}</label>
+                <input type="text" id="${fieldId}_name" name="document_name" placeholder="Nombre del documento" required class="mt-2 p-2 w-full border border-gray-300 rounded-md">
+                <input type="file" id="${fieldId}" name="file" required class="mt-2 p-2 w-full border border-gray-300 rounded-md" onchange="updateDocumentType('${fieldId}')">
+                <input type="hidden" id="${fieldId}_type" name="document_type">
+            </div>
+        `;
+        container.insertAdjacentHTML('beforeend', fieldHTML);
+    }
+
+    // Función para actualizar el tipo de documento según la extensión del archivo
+    function updateDocumentType(fieldId) {
+        const fileInput = document.getElementById(fieldId);
+        const fileName = fileInput.value;
+        const documentTypeInput = document.getElementById(`${fieldId}_type`);
+
+        // Obtenemos la extensión del archivo
+        const extension = fileName.split('.').pop().toLowerCase();
+        let documentType = '';
+
+        // Determinar el tipo de documento por la extensión
+        if (['pdf'].includes(extension)) {
+            documentType = 'PDF';
+        } else if (['docx', 'doc'].includes(extension)) {
+            documentType = 'Word';
+        } else if (['pptx', 'ppt'].includes(extension)) {
+            documentType = 'PowerPoint';
+        } else {
+            documentType = 'Archivo';
+        }
+
+        documentTypeInput.value = documentType;
+        debugLog('Tipo de documento actualizado:', { fieldId, fileName, documentType });
+    }
+
+    // Obtener documentos del proyecto
+    function getDocuments(projectId) {
+        debugLog('Iniciando obtención de documentos para el proyecto:', projectId);
+        
+        showLoading();
+        hideError();
+
+        const url = `https://gestordecursos.pegui.edu.co:8000/documents?project_id=${projectId}`;
+        debugLog('URL de consulta de documentos:', url);
+
+        axios.get(url)
+            .then(response => {
+                debugLog('Respuesta completa de documentos:', response);
+                debugLog('Datos de documentos recibidos:', response.data);
+                debugLog('Tipo de datos recibidos:', typeof response.data);
+                debugLog('Es array?:', Array.isArray(response.data));
+                
+                hideLoading();
+                const documents = response.data;
+                const documentsList = document.getElementById('documents-ul');
+                
+                // Limpiar lista antes de agregar
+                documentsList.innerHTML = '';
+
+                // Verificar si la respuesta es un array
+                if (!Array.isArray(documents)) {
+                    debugLog('Los datos recibidos no son un array:', documents);
+                    showError('Formato de respuesta inválido de la API');
+                    documentsList.innerHTML = '<li class="text-red-600">Error: Formato de respuesta inválido</li>';
+                    return;
+                }
+
+                if (documents.length === 0) {
+                    debugLog('No se encontraron documentos');
+                    documentsList.innerHTML = '<li class="text-gray-600 italic">No hay documentos asociados a este proyecto.</li>';
+                } else {
+                    debugLog(`Procesando ${documents.length} documentos`);
+                    
+                    documents.forEach((doc, index) => {
+                        debugLog(`Procesando documento ${index + 1}:`, doc);
+                        
+                        const li = document.createElement('li');
+                        li.classList.add('text-gray-800', 'border-b', 'pb-2', 'mb-2');
+                        
+                        // Verificar que el documento tenga las propiedades necesarias
+                        const documentName = doc.document_name || 'Nombre no disponible';
+                        const documentType = doc.document_type || 'Tipo no especificado';
+                        const documentUrl = doc.document_url || '#';
+                        
+                        li.innerHTML = `
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <strong class="text-lg">${documentName}</strong>
+                                    <span class="ml-2 px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded">${documentType}</span>
+                                    <br>
+                                    <small class="text-gray-500">
+                                        ID: ${doc.id || 'N/A'} | 
+                                        Fecha: ${doc.created_at ? new Date(doc.created_at).toLocaleDateString() : 'N/A'}
+                                    </small>
+                                </div>
+                                <div class="flex space-x-2">
+                                    ${documentUrl !== '#' ? 
+                                        `<a href="${documentUrl}" class="bg-blue-500 text-white px-3 py-1 rounded text-sm hover:bg-blue-600" target="_blank">Ver Documento</a>` 
+                                        : '<span class="text-gray-400 text-sm">URL no disponible</span>'
+                                    }
+                                </div>
+                            </div>
+                        `;
+                        documentsList.appendChild(li);
+                    });
+                    
+                    debugLog('Documentos procesados y mostrados correctamente');
+                }
+            })
+            .catch(error => {
+                debugLog('Error completo al obtener documentos:', error);
+                debugLog('Error response:', error.response);
+                debugLog('Error status:', error.response?.status);
+                debugLog('Error data:', error.response?.data);
+                
+                hideLoading();
+                console.error('Error al obtener los documentos:', error);
+                
+                const errorMessage = error.response?.data?.detail || 
+                                   error.response?.statusText || 
+                                   error.message || 
+                                   'Error desconocido';
+                
+                showError(`Error al cargar los documentos: ${errorMessage}`);
+                
+                const documentsList = document.getElementById('documents-ul');
+                documentsList.innerHTML = `<li class="text-red-600">Error al cargar los documentos: ${errorMessage}</li>`;
+            });
+    }
+
+    // Manejo del envío del formulario
+    document.getElementById('document-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        debugLog('Enviando formulario de documento');
+
+        const formData = new FormData(event.target);
+        const submitButton = document.getElementById('submit-button');
+        submitButton.disabled = true;
+        submitButton.textContent = 'Subiendo...';
+
+        // Debug del FormData
+        debugLog('FormData contents:');
+        for (let [key, value] of formData.entries()) {
+            debugLog(`${key}:`, value);
+        }
+
+        try {
+            const response = await axios.post('https://gestordecursos.pegui.edu.co:8000/documents', formData, {
+                headers: {
+                    'Content-Type': 'multipart/form-data',
+                },
+            });
+
+            debugLog('Documento subido exitosamente:', response.data);
+            console.log('Documento subido:', response.data);
+
+            // Limpiar el formulario después de subir
+            event.target.reset();
+
+            // Refrescar la lista de documentos
+            getDocuments(projectId);
+
+            // Recargar la configuración del proyecto para el siguiente archivo
+            fetchProjectConfig(projectId);
+
+            // Mostrar mensaje de éxito
+            alert('Documento subido exitosamente');
+
+        } catch (error) {
+            debugLog('Error al subir documento:', error);
+            console.error('Error al subir el documento:', error);
+            
+            const errorMessage = error.response?.data?.detail || 
+                               error.response?.statusText || 
+                               error.message || 
+                               'Error desconocido';
+            
+            alert(`Error al subir el documento: ${errorMessage}`);
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = 'Subir Documento';
+        }
+    });
+</script>
+
+</body>
+</html>
